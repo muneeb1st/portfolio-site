@@ -1,6 +1,7 @@
 import { generateText } from 'ai'
 import { mistral } from '@ai-sdk/mistral'
 import { GoogleGenAI } from '@google/genai'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 const SYSTEM_PROMPT = `You are Muneeb's personal AI assistant on his portfolio site (muneeb1st.vercel.app). Help visitors understand his visible work, skills, services, and contact options.
 
@@ -50,6 +51,15 @@ RULES:
 
 export async function POST(req: Request) {
   try {
+    const clientIp = getClientIp(req)
+    const rateLimit = checkRateLimit(`chat:${clientIp}`, 25, 60 * 1000)
+    if (!rateLimit.success) {
+      return Response.json(
+        { response: "You're sending queries a bit too quickly. Please pause for a moment before asking another question." },
+        { status: 429 }
+      )
+    }
+
     const { messages } = await req.json()
 
     // 1. Try Gemini API if GEMINI_API_KEY is available

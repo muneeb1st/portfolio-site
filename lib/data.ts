@@ -156,6 +156,30 @@ export const fallbackProjects: Project[] = [
 
 export const fallbackSkills = ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Python', 'Supabase', 'Node.js', 'AI Automation']
 
+export const fallbackCertificates: Certificate[] = [
+  {
+    id: 'cert-1',
+    title: 'EF SET English Proficiency Certificate (C2 Proficient)',
+    issuer: 'EF Standard English Test',
+    issue_date: '2025-12',
+    credential_url: 'https://www.efset.org',
+  },
+  {
+    id: 'cert-2',
+    title: 'Full-Stack Software Development & Cloud Systems',
+    issuer: 'Independent Engineering & NFC-IET',
+    issue_date: '2025-08',
+    credential_url: null,
+  },
+  {
+    id: 'cert-3',
+    title: 'AWS Cloud Foundations & Serverless Architectures',
+    issuer: 'AWS Training & Cloud Practitioner Path',
+    issue_date: '2025-05',
+    credential_url: null,
+  },
+]
+
 export const fallbackSkillCategories: SkillCategory[] = [
   { title: 'Frontend', skills: ['React', 'Next.js', 'TypeScript', 'Tailwind CSS', 'HTML/CSS', 'Responsive Design'] },
   { title: 'Backend & Data', skills: ['Python', 'Node.js', 'Supabase', 'PostgreSQL', 'REST APIs'] },
@@ -309,17 +333,17 @@ async function fetchProjects(): Promise<Project[]> {
 }
 
 async function fetchCertificates(): Promise<Certificate[]> {
-  if (!isSupabaseConfigured) return []
+  if (!isSupabaseConfigured) return fallbackCertificates
   try {
     const { data, error } = await supabase.from('certificates').select('*').order('order', { ascending: true })
     if (error) {
       console.warn('Error fetching certificates from Supabase:', error.message)
-      return []
+      return fallbackCertificates
     }
-    return data || []
+    return (data && data.length > 0) ? data : fallbackCertificates
   } catch (err) {
     console.warn('Failed to query certificates:', err)
-    return []
+    return fallbackCertificates
   }
 }
 

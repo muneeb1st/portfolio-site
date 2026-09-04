@@ -1,12 +1,29 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 export async function POST(request: Request) {
   if (!supabaseAdmin) {
     return NextResponse.json({ error: 'Server contact API is not configured.' }, { status: 500 })
   }
 
+  const clientIp = getClientIp(request)
+  const rateLimit = checkRateLimit(`contact:${clientIp}`, 5, 10 * 60 * 1000)
+  if (!rateLimit.success) {
+    return NextResponse.json(
+      { error: 'Too many messages sent. Please wait a few minutes before trying again.' },
+      { status: 429 }
+    )
+  }
+
   const body = await request.json()
+
+  // Invisible Honeypot check: automated spam bots fill out hidden fields
+  if (body.company_hp || body._hp) {
+    // Pretend success to deceive bot without polluting database
+    return NextResponse.json({ ok: true })
+  }
+
   const payload = {
     name: String(body.name ?? '').trim(),
     email: String(body.email ?? '').trim(),

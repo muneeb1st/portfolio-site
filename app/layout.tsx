@@ -61,9 +61,56 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Person',
+        '@id': 'https://muneeb1st.vercel.app/#person',
+        name: 'Muneeb Ur Rehman',
+        url: 'https://muneeb1st.vercel.app',
+        jobTitle: 'Full-Stack Developer & AI Automation Specialist',
+        alumniOf: {
+          '@type': 'EducationalOrganization',
+          name: 'NFC Institute of Engineering and Technology, Multan',
+        },
+        sameAs: [
+          'https://github.com/muneeb-ur-rehman-1st',
+          'https://linkedin.com/in/muneeburrehman',
+        ],
+        knowsAbout: [
+          'Next.js',
+          'React',
+          'TypeScript',
+          'Tailwind CSS',
+          'Python',
+          'Supabase',
+          'PostgreSQL',
+          'AI Agents',
+          'LLM Integration',
+        ],
+      },
+      {
+        '@type': 'WebSite',
+        '@id': 'https://muneeb1st.vercel.app/#website',
+        url: 'https://muneeb1st.vercel.app',
+        name: 'Muneeb Ur Rehman | Portfolio',
+        author: {
+          '@id': 'https://muneeb1st.vercel.app/#person',
+        },
+      },
+    ],
+  }
+
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={`${bodyFont.variable} ${displayFont.variable} antialiased`} suppressHydrationWarning>
+        <script
+          id="schema-jsonld"
+          type="application/ld+json"
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         {children}
         <ChatbotLoader />
       </body>

@@ -34,6 +34,23 @@ export function ResumeClientView({ data }: { data: PortfolioData }) {
 
   return (
     <div className="min-h-screen bg-[#08090c] text-stone-100 py-6 sm:py-12 px-3 sm:px-6 print:bg-white print:text-black print:p-0">
+      <style jsx global>{`
+        @media print {
+          @page {
+            margin: 12mm 10mm;
+            size: auto;
+          }
+          body {
+            background-color: #ffffff !important;
+            color: #000000 !important;
+          }
+          .resume-avoid-break {
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+          }
+        }
+      `}</style>
+
       {/* Top Action Bar (hidden in print) */}
       <div className="max-w-4xl mx-auto mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link 
@@ -173,7 +190,7 @@ export function ResumeClientView({ data }: { data: PortfolioData }) {
             {projects.map((project) => (
               <div 
                 key={project.id}
-                className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 print:border-stone-200 print:bg-transparent print:p-3"
+                className="resume-avoid-break rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 print:border-stone-200 print:bg-transparent print:p-3"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
                   <div className="flex items-center gap-2">
@@ -236,7 +253,7 @@ export function ResumeClientView({ data }: { data: PortfolioData }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {certificates.map((cert) => (
-                <div key={cert.id} className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 flex flex-col justify-between print:border-stone-200 print:bg-transparent">
+                <div key={cert.id} className="resume-avoid-break rounded-2xl border border-white/10 bg-white/[0.02] p-4 flex flex-col justify-between print:border-stone-200 print:bg-transparent">
                   <div>
                     <h3 className="font-display text-sm font-bold text-white print:text-black">{cert.title}</h3>
                     <p className="text-xs font-mono text-stone-400 mt-1 print:text-stone-700">{cert.issuer}</p>
@@ -260,7 +277,7 @@ export function ResumeClientView({ data }: { data: PortfolioData }) {
         )}
 
         {/* Education & Background */}
-        <section className="mt-9">
+        <section className="mt-9 resume-avoid-break">
           <h2 className="text-xs font-mono uppercase tracking-widest text-[#ffd98c] font-bold mb-3 print:text-black print:border-b print:border-stone-300 print:pb-1">
             Education
           </h2>

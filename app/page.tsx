@@ -6,6 +6,10 @@ import {
   type HeroStat,
   type ServiceShowcase,
   type PackageCardData,
+  type Certificate,
+  type SkillCategory,
+  type TimelineItem,
+  type BuildingNext,
 } from '@/lib/data'
 import Link from 'next/link'
 import { AmbientSpotlight, MotionOrchestrator, RevealSection } from '@/components/client-only'
@@ -14,6 +18,9 @@ import { ContactForm } from '@/components/contact-form'
 import { KineticBand } from '@/components/KineticBand'
 import { ProjectsListClient } from '@/components/projects-client'
 import { SiteHeader } from '@/components/SiteHeader'
+import { MobileHeroDeck } from '@/components/MobileHeroDeck'
+import { MobileSkillMatrix } from '@/components/MobileSkillMatrix'
+import { MobileBottomDock } from '@/components/MobileBottomDock'
 import { 
   Sparkles, 
   FileText, 
@@ -21,6 +28,15 @@ import {
   ArrowRight,
   Globe,
   Share2,
+  Award,
+  ExternalLink,
+  Milestone,
+  Compass,
+  Calendar,
+  CheckCircle2,
+  Terminal,
+  Cpu,
+  Database,
 } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
@@ -69,12 +85,21 @@ function HeroSection({
   heroStats: HeroStat[]
 }) {
   const { cleanName } = splitName(about.name)
-  const availabilityText = siteSettings.hero_badge || 'Available for freelance'
+  const availabilityText = siteSettings.hero_badge?.trim() || 'Available for freelance'
+  const heroTitle = siteSettings.hero_title?.trim() || 'I build web apps, AI workflows, and software that actually ships.'
 
   return (
-    <section className="relative mx-auto max-w-7xl px-4 pt-28 pb-12 sm:px-6 sm:pt-36 sm:pb-20">
-      {/* Main Hero Header & Interactive Studio Console */}
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8 items-center">
+    <section className="relative mx-auto max-w-7xl px-4 pt-20 pb-10 sm:px-6 sm:pt-36 sm:pb-20">
+      {/* Mobile Dedicated Hero Experience (< lg) */}
+      <MobileHeroDeck
+        cleanName={cleanName}
+        profileImage={about.profile_image_url}
+        availabilityText={availabilityText}
+        heroTitle={heroTitle}
+      />
+
+      {/* Desktop Main Hero Header & Interactive Studio Console (>= lg) */}
+      <div className="hidden lg:grid grid-cols-12 gap-8 items-center">
         <div className="lg:col-span-7 space-y-6">
           <RevealSection immediate>
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-mono font-medium text-emerald-400 backdrop-blur-md mb-4">
@@ -85,16 +110,22 @@ function HeroSection({
               <span>{availabilityText}</span>
             </div>
 
-            <h1 className="font-display text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-white leading-[1.14]">
-              I build web apps,{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#ffd98c] via-[#fff0c7] to-[#ffd98c]">
-                AI workflows
-              </span>
-              , and software that actually ships.
+            <h1 className="font-display text-4xl lg:text-[54px] font-bold tracking-tight text-white leading-[1.14]">
+              {heroTitle.includes('AI workflows') ? (
+                <>
+                  {heroTitle.split('AI workflows')[0]}
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#ffd98c] via-[#fff0c7] to-[#ffd98c]">
+                    AI workflows
+                  </span>
+                  {heroTitle.split('AI workflows')[1]}
+                </>
+              ) : (
+                heroTitle
+              )}
             </h1>
           </RevealSection>
 
-          <RevealSection immediate className="space-y-4 text-sm sm:text-base md:text-lg text-stone-300/90 max-w-2xl leading-relaxed">
+          <RevealSection immediate className="space-y-4 text-base md:text-lg text-stone-300/90 max-w-2xl leading-relaxed">
             <p>
               Hi, I&apos;m <strong className="text-white font-semibold">{cleanName}</strong> — a Computer Science student and Full-Stack Developer specializing in high-performance Next.js 15 systems, Supabase architectures, and custom AI chatbot agents.
             </p>
@@ -190,6 +221,137 @@ function WorkSection({ projects }: { projects: Project[] }) {
   )
 }
 
+function SkillStackSection({ categories }: { categories: SkillCategory[] }) {
+  if (!categories || categories.length === 0) return null
+
+  const getCategoryIcon = (index: number) => {
+    switch (index) {
+      case 0:
+        return <Code2 className="h-4 w-4 text-[#ffd98c]" />
+      case 1:
+        return <Database className="h-4 w-4 text-[#ffd98c]" />
+      case 2:
+        return <Cpu className="h-4 w-4 text-[#ffd98c]" />
+      default:
+        return <Terminal className="h-4 w-4 text-[#ffd98c]" />
+    }
+  }
+
+  return (
+    <RevealSection id="skills" className="mx-auto max-w-7xl px-4 py-16 sm:py-20 sm:px-6" immediate>
+      <SectionIntro
+        label="Technical Matrix"
+        title="Production tools, frameworks & competencies."
+      >
+        <p>
+          Architected around modern, resilient technologies designed for rapid execution, sub-second latency, and deterministic reliability.
+        </p>
+      </SectionIntro>
+
+      {/* Mobile Interactive Matrix Deck */}
+      <MobileSkillMatrix categories={categories} />
+
+      {/* Desktop 4-Column Grid */}
+      <div className="hidden md:grid grid-cols-2 lg:grid-cols-4 gap-5 mt-12">
+        {categories.map((cat, idx) => (
+          <div
+            key={cat.title || idx}
+            className="rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.03] to-transparent p-6 hover:border-[#ffd98c]/30 transition-all flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center gap-2.5 pb-4 border-b border-white/10 mb-4">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5">
+                  {getCategoryIcon(idx)}
+                </div>
+                <h4 className="font-display text-base font-bold text-white tracking-wide">{cat.title}</h4>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {cat.skills.map((skill) => (
+                  <span
+                    key={skill}
+                    className="inline-flex items-center rounded-lg border border-white/10 bg-white/[0.02] px-3 py-1.5 text-xs font-mono text-stone-300 hover:border-[#ffd98c]/40 hover:text-white transition-all"
+                  >
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </RevealSection>
+  )
+}
+
+function CertificatesSection({ certificates }: { certificates: Certificate[] }) {
+  if (!certificates || certificates.length === 0) return null
+
+  return (
+    <RevealSection id="certificates" className="mx-auto max-w-7xl px-4 py-20 sm:px-6" immediate>
+      <SectionIntro
+        label="Credentials & Certifications"
+        title="Verified qualifications and technical milestones."
+      >
+        <p>
+          Official certifications recognizing proficiency in international communication, full-stack software architecture, and cloud deployment.
+        </p>
+      </SectionIntro>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-12">
+        {certificates.map((cert) => (
+          <div
+            key={cert.id}
+            className="group relative rounded-2xl border border-white/10 bg-gradient-to-b from-[#12151f]/80 to-[#0a0c12]/90 p-6 sm:p-7 hover:border-[#ffd98c]/40 transition-all flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-[#ffd98c]/30 bg-[#ffd98c]/10 px-3 py-1 text-[11px] font-mono font-bold text-[#ffd98c]">
+                  <Award className="h-3.5 w-3.5 text-[#ffd98c]" />
+                  Verified Credential
+                </div>
+                {cert.issue_date && (
+                  <div className="flex items-center gap-1 text-xs font-mono text-stone-400">
+                    <Calendar className="h-3 w-3 text-stone-500" />
+                    <span>{cert.issue_date}</span>
+                  </div>
+                )}
+              </div>
+
+              <h4 className="font-display text-lg font-bold text-white group-hover:text-[#ffd98c] transition-colors leading-snug">
+                {cert.title}
+              </h4>
+
+              <p className="mt-2 text-xs font-mono text-stone-400">
+                Issued by <span className="text-stone-300 font-semibold">{cert.issuer}</span>
+              </p>
+            </div>
+
+            <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between">
+              {cert.credential_url ? (
+                <a
+                  href={cert.credential_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-[#ffd98c] hover:underline"
+                >
+                  <span>Verify Record</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-xs font-mono text-emerald-400">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Authenticated
+                </span>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </RevealSection>
+  )
+}
+
 function ServicesSection({ serviceShowcases, offerPackages }: { serviceShowcases: ServiceShowcase[]; offerPackages: PackageCardData[] }) {
   return (
     <RevealSection id="services" className="mx-auto max-w-7xl px-4 py-20 sm:px-6" immediate>
@@ -263,6 +425,110 @@ function ServicesSection({ serviceShowcases, offerPackages }: { serviceShowcases
           </div>
         </div>
       )}
+    </RevealSection>
+  )
+}
+
+function TimelineSection({ timelineItems }: { timelineItems: TimelineItem[] }) {
+  if (!timelineItems || timelineItems.length === 0) return null
+
+  return (
+    <RevealSection id="timeline" className="mx-auto max-w-7xl px-4 py-16 sm:py-20 sm:px-6" immediate>
+      <SectionIntro
+        label="Engineering Journey"
+        title="From CS fundamentals to production delivery."
+      >
+        <p>
+          The chronological progression of skills, architectural paradigms, and software systems built over time.
+        </p>
+      </SectionIntro>
+
+      {/* Mobile Dedicated Vertical Timeline with glowing nodes */}
+      <div className="md:hidden mt-8 relative pl-6 space-y-4 before:absolute before:left-2 before:top-3 before:bottom-3 before:w-0.5 before:bg-gradient-to-b before:from-[#ffd98c] before:via-[#8fcad0] before:to-[#ffd98c]/20">
+        {timelineItems.map((item, idx) => (
+          <div key={item.id || idx} className="relative">
+            {/* Glowing Node Marker */}
+            <div className="absolute -left-[23px] top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#08090c] border-2 border-[#ffd98c] shadow-[0_0_12px_rgba(255,217,140,0.5)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#ffd98c]" />
+            </div>
+
+            <div className="rounded-2xl border border-white/10 bg-gradient-to-b from-[#141822]/95 to-[#0b0d13]/98 p-4 shadow-lg backdrop-blur-xl space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ffd98c]/30 bg-[#ffd98c]/10 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#ffd98c]">
+                  <Milestone className="h-3 w-3" />
+                  {item.phase}
+                </span>
+                <span className="text-[10px] font-mono text-stone-400">Step 0{idx + 1}</span>
+              </div>
+              <p className="text-xs text-stone-200 leading-relaxed font-sans">{item.description}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop Grid Layout */}
+      <div className="hidden md:grid grid-cols-2 lg:grid-cols-4 gap-5 mt-12">
+        {timelineItems.map((item, idx) => (
+          <div
+            key={item.id || idx}
+            className="rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.03] to-transparent p-6 hover:border-[#ffd98c]/30 transition-all flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ffd98c]/30 bg-[#ffd98c]/10 px-3 py-1 font-mono text-xs font-bold text-[#ffd98c]">
+                  <Milestone className="h-3 w-3" />
+                  {item.phase}
+                </span>
+                <span className="text-xs font-mono text-stone-500">0{idx + 1}</span>
+              </div>
+              <p className="text-sm text-stone-300 leading-relaxed font-sans">{item.description}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </RevealSection>
+  )
+}
+
+function RoadmapSection({ buildingNext }: { buildingNext: BuildingNext[] }) {
+  if (!buildingNext || buildingNext.length === 0) return null
+
+  return (
+    <RevealSection id="roadmap" className="mx-auto max-w-7xl px-4 py-20 sm:px-6" immediate>
+      <SectionIntro
+        label="Lab &amp; Roadmap"
+        title="What I'm building next."
+      >
+        <p>
+          Active research and production-grade prototypes currently on the workbench, testing new patterns in AI automation and interactive interfaces.
+        </p>
+      </SectionIntro>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">
+        {buildingNext.map((item) => (
+          <div
+            key={item.id}
+            className="rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.03] to-transparent p-6 hover:border-[#ffd98c]/30 transition-all flex flex-col justify-between"
+          >
+            <div>
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-1 text-[11px] font-mono text-cyan-300 mb-3">
+                <Compass className="h-3 w-3" />
+                Active Prototype
+              </div>
+              <h4 className="font-display text-lg font-bold text-white mb-2">{item.title}</h4>
+              <p className="text-xs text-stone-400 leading-relaxed">{item.description}</p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5 mt-6 pt-4 border-t border-white/5">
+              {item.tags.map((tag) => (
+                <span key={tag} className="text-[10px] font-mono text-stone-400 bg-white/5 px-2 py-0.5 rounded">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
     </RevealSection>
   )
 }
@@ -377,37 +643,43 @@ function AboutSection({ about }: { about: Required<AboutData> }) {
   )
 }
 
-function ContactSection() {
+function ContactSection({ siteSettings, about }: { siteSettings: SiteSettings; about: Required<AboutData> }) {
+  const contactTitle = siteSettings.contact_title?.trim() || "Ready to build something exceptional?"
+  const contactSubtitle = siteSettings.contact_subtitle?.trim() || "Fill out the brief below and I'll respond with a clear project proposal, scope breakdown, and technical timeline within 24 hours."
+
   return (
     <RevealSection id="contact" className="mx-auto max-w-7xl px-4 py-20 sm:px-6" immediate>
       <SectionIntro
         label="Direct Inquiries"
-        title="Ready to build something exceptional?"
+        title={contactTitle}
       >
-        <p>
-          Fill out the brief below and I&apos;ll respond with a clear project proposal, scope breakdown, and technical timeline within 24 hours.
-        </p>
+        <p>{contactSubtitle}</p>
       </SectionIntro>
 
       <div className="mt-12">
-        <ContactForm />
+        <ContactForm 
+          contactEmail={about.email}
+          contactTitle={contactTitle}
+          contactSubtitle={contactSubtitle}
+        />
       </div>
     </RevealSection>
   )
 }
 
-function Footer({ about }: { about: Required<AboutData> }) {
+function Footer({ about, siteSettings }: { about: Required<AboutData>; siteSettings: SiteSettings }) {
   const { cleanName } = splitName(about.name)
+  const footerNote = siteSettings.footer_text?.trim() || "Engineered for maximum performance."
 
   return (
-    <footer className="border-t border-white/10 bg-[#06070a] py-12">
+    <footer className="border-t border-white/10 bg-[#06070a] pt-12 pb-28 md:pb-12">
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-4 text-center sm:px-6 md:flex-row md:text-left">
         <div>
           <span className="font-display text-lg font-bold text-white">{cleanName}</span>
           <p className="text-xs font-mono text-stone-400 mt-1">Full-Stack Engineer &amp; AI Architect</p>
         </div>
         <p className="text-xs font-mono text-stone-500">
-          &copy; {new Date().getFullYear()} {cleanName}. Engineered for maximum performance.
+          &copy; {new Date().getFullYear()} {cleanName}. {footerNote}
         </p>
       </div>
     </footer>
@@ -425,15 +697,20 @@ export default async function HomePage() {
 
       <main>
         <HeroSection about={data.about} siteSettings={data.siteSettings} heroStats={data.heroStats} />
-        <KineticBand />
+        <KineticBand tickerItems={data.siteSettings.ticker_items} />
         <WorkSection projects={data.projects} />
+        <SkillStackSection categories={data.skillCategories} />
+        <CertificatesSection certificates={data.certificates} />
         <ServicesSection serviceShowcases={data.serviceShowcases} offerPackages={data.offerPackages} />
+        <TimelineSection timelineItems={data.timelineItems} />
+        <RoadmapSection buildingNext={data.buildingNext} />
         <ProcessSection />
         <AboutSection about={data.about} />
-        <ContactSection />
+        <ContactSection siteSettings={data.siteSettings} about={data.about} />
       </main>
 
-      <Footer about={data.about} />
+      <Footer about={data.about} siteSettings={data.siteSettings} />
+      <MobileBottomDock />
     </div>
   )
 }

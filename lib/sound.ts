@@ -4,6 +4,19 @@ class SoundSynthesizer {
   private ctx: AudioContext | null = null
   private enabled: boolean = true
 
+  constructor() {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem('portfolio_audio_enabled')
+        if (stored !== null) {
+          this.enabled = stored === 'true'
+        }
+      } catch {
+        // Fallback for private browsing
+      }
+    }
+  }
+
   private initCtx() {
     if (typeof window === 'undefined') return null
     if (!this.ctx) {
@@ -20,10 +33,38 @@ class SoundSynthesizer {
 
   public toggleSound(): boolean {
     this.enabled = !this.enabled
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('portfolio_audio_enabled', String(this.enabled))
+      } catch {
+        // Fallback
+      }
+    }
     return this.enabled
   }
 
+  public setSoundEnabled(enabled: boolean) {
+    this.enabled = enabled
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('portfolio_audio_enabled', String(this.enabled))
+      } catch {
+        // Fallback
+      }
+    }
+  }
+
   public isSoundEnabled(): boolean {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem('portfolio_audio_enabled')
+        if (stored !== null) {
+          this.enabled = stored === 'true'
+        }
+      } catch {
+        // Fallback
+      }
+    }
     return this.enabled
   }
 

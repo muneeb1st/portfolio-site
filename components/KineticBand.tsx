@@ -13,9 +13,10 @@ const ITEMS = [
   'DETERMINISTIC WORKFLOWS'
 ]
 
-export function KineticBand() {
+export function KineticBand({ tickerItems }: { tickerItems?: string[] }) {
+  const activeItems = tickerItems && tickerItems.length > 0 ? tickerItems : ITEMS
   // 4 duplicates to guarantee seamless infinite loop regardless of screen width
-  const track = [...ITEMS, ...ITEMS, ...ITEMS, ...ITEMS]
+  const track = [...activeItems, ...activeItems, ...activeItems, ...activeItems]
 
   return (
     <div 

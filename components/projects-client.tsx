@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react'
 import Image from 'next/image'
-import { Code2, Sparkles, Search, ArrowUpRight, Layers } from 'lucide-react'
+import { Code2, Sparkles, Search, ArrowUpRight, Layers, RotateCcw } from 'lucide-react'
 import { ProjectModal } from './client-only'
 import { sounds } from '@/lib/sound'
 import type { Project } from '@/lib/data'
@@ -99,9 +99,32 @@ export function ProjectsListClient({ projects }: { projects: Project[] }) {
         </div>
       </div>
 
-      {/* Grid of 3D Perspective Project Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {filteredProjects.map((project, index) => (
+      {/* Grid of 3D Perspective Project Cards OR Zero Results State */}
+      {filteredProjects.length === 0 ? (
+        <div className="rounded-3xl border border-white/10 bg-white/[0.02] p-8 sm:p-12 text-center max-w-md mx-auto my-6 backdrop-blur-md">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/5 border border-white/10 text-[#ffd98c] mb-4">
+            <Search className="h-5 w-5 opacity-70" />
+          </div>
+          <h4 className="font-display text-lg font-bold text-white mb-2">No matching projects found</h4>
+          <p className="text-xs text-stone-400 font-mono mb-6 leading-relaxed">
+            {searchQuery ? `No projects match "${searchQuery}"` : 'No projects match the selected criteria'}. Try adjusting your keywords or reset filters.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              sounds.playClick()
+              setSearchQuery('')
+              setActiveFilter('all')
+            }}
+            className="inline-flex items-center gap-2 rounded-full border border-[#ffd98c]/40 bg-[#ffd98c]/10 px-4 py-2 text-xs font-mono font-bold text-[#ffd98c] hover:bg-[#ffd98c]/20 hover:border-[#ffd98c] transition-all cursor-pointer"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>Reset Filters</span>
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {filteredProjects.map((project, index) => (
           <article
             key={project.id}
             className="group relative flex flex-col rounded-3xl border border-white/10 bg-gradient-to-b from-[#141822]/90 to-[#0a0d14]/95 p-5 md:p-6 shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-xl transition-all duration-300 hover:border-[#ffd98c]/40 hover:shadow-[0_25px_60px_rgba(255,217,140,0.08)] hover:-translate-y-1.5"
@@ -171,15 +194,15 @@ export function ProjectsListClient({ projects }: { projects: Project[] }) {
                 </div>
 
                 {/* Actions Row */}
-                <div className="flex items-center justify-between border-t border-white/10 pt-4">
-                  <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+                  <div className="flex items-center gap-2.5 sm:gap-3">
                     {project.demo_url && (
                       <a
                         href={project.demo_url}
                         target={project.demo_url.startsWith('#') ? undefined : '_blank'}
                         rel={project.demo_url.startsWith('#') ? undefined : 'noreferrer'}
                         onClick={() => sounds.playClick()}
-                        className="flex items-center gap-1.5 rounded-full border border-[#ffd98c]/50 bg-gradient-to-r from-[#ffd98c] via-[#f5c76d] to-[#e5b358] px-4 py-2 text-xs font-mono font-bold !text-[#080706] shadow-[0_0_15px_rgba(255,217,140,0.25)] hover:shadow-[0_0_20px_rgba(255,217,140,0.4)] hover:scale-105 transition-all"
+                        className="flex items-center gap-1.5 rounded-full border border-[#ffd98c]/50 bg-gradient-to-r from-[#ffd98c] via-[#f5c76d] to-[#e5b358] px-4 py-2 text-xs font-mono font-bold !text-[#080706] shadow-[0_0_15px_rgba(255,217,140,0.25)] hover:shadow-[0_0_20px_rgba(255,217,140,0.4)] active:scale-95 transition-all cursor-pointer"
                       >
                         <span className="font-bold !text-[#080706]">Demo</span>
                         <ArrowUpRight className="h-3.5 w-3.5 !text-[#080706]" />
@@ -191,7 +214,7 @@ export function ProjectsListClient({ projects }: { projects: Project[] }) {
                         target="_blank"
                         rel="noreferrer"
                         onClick={() => sounds.playClick()}
-                        className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-mono font-semibold text-stone-200 hover:border-[#ffd98c]/40 hover:bg-white/10 hover:text-white transition-all"
+                        className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-mono font-semibold text-stone-200 hover:border-[#ffd98c]/40 hover:bg-white/10 hover:text-white active:scale-95 transition-all cursor-pointer"
                       >
                         <Code2 className="h-3.5 w-3.5 text-[#8fcad0]" />
                         <span>Code</span>
@@ -205,7 +228,7 @@ export function ProjectsListClient({ projects }: { projects: Project[] }) {
                       sounds.playModal()
                       setSelectedProject(project)
                     }}
-                    className="text-xs font-mono font-semibold text-stone-300 hover:text-[#ffd98c] underline underline-offset-4 transition-colors"
+                    className="text-xs font-mono font-semibold text-stone-300 hover:text-[#ffd98c] underline underline-offset-4 transition-colors py-1 cursor-pointer"
                   >
                     Specs &amp; Case Notes
                   </button>
@@ -215,6 +238,7 @@ export function ProjectsListClient({ projects }: { projects: Project[] }) {
           </article>
         ))}
       </div>
+      )}
 
       <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />
     </div>

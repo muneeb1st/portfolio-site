@@ -9,6 +9,8 @@ interface Message {
   content: string;
 }
 
+const CHAT_STORAGE_KEY = 'portfolio_chat_messages_v2';
+
 const QUICK_PROMPTS = [
   "What is Muneeb's core tech stack?",
   "Tell me about his top AI & Next.js projects",
@@ -16,21 +18,159 @@ const QUICK_PROMPTS = [
   "How can I contact or hire him?"
 ];
 
+function renderFormattedLine(text: string) {
+  const parts: React.ReactNode[] = [];
+  const regex = /(\[.*?\]\(https?:\/\/[^\s)]+\)|\*\*.*?\*\*|`.*?`|\*.*?\*)/g;
+  
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.substring(lastIndex, match.index));
+    }
+    const token = match[0];
+    if (token.startsWith('[') && token.endsWith(')')) {
+      const closingBracket = token.indexOf('](');
+      if (closingBracket !== -1) {
+        const linkText = token.slice(1, closingBracket);
+        const linkUrl = token.slice(closingBracket + 2, -1);
+        parts.push(
+          <a
+            key={match.index}
+            href={linkUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="text-[#ffd98c] underline underline-offset-2 hover:text-white font-medium inline-flex items-center gap-0.5"
+          >
+            <span>{linkText}</span>
+            <ArrowUpRight className="w-2.5 h-2.5 inline" />
+          </a>
+        );
+      } else {
+        parts.push(token);
+      }
+    } else if (token.startsWith('**') && token.endsWith('**')) {
+      parts.push(
+        <strong key={match.index} className="font-semibold text-white">
+          {token.slice(2, -2)}
+        </strong>
+      );
+    } else if (token.startsWith('`') && token.endsWith('`')) {
+      parts.push(
+        <code key={match.index} className="rounded bg-white/10 px-1 py-0.5 font-mono text-[11px] text-[#8fcad0]">
+          {token.slice(1, -1)}
+        </code>
+      );
+    } else if (token.startsWith('*') && token.endsWith('*')) {
+      parts.push(
+        <em key={match.index} className="italic text-stone-300">
+          {token.slice(1, -1)}
+        </em>
+      );
+    }
+    lastIndex = regex.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    parts.push(text.substring(lastIndex));
+  }
+
+  return parts.length > 0 ? parts : text;
+}
+
+function FormattedAssistantMessage({ content }: { content: string }) {
+  const lines = content.split('\n');
+  const elements: React.ReactNode[] = [];
+  let currentList: { type: 'ul' | 'ol'; items: string[] } | null = null;
+
+  const flushList = () => {
+    if (currentList) {
+      elements.push(
+        <ul key={`list-${elements.length}`} className="my-1.5 space-y-1.5 pl-3 border-l border-[#ffd98c]/30">
+          {currentList.items.map((item, i) => (
+            <li key={i} className="text-stone-200 pl-1 leading-relaxed">
+              {renderFormattedLine(item)}
+            </li>
+          ))}
+        </ul>
+      );
+      currentList = null;
+    }
+  };
+
+  lines.forEach((line, idx) => {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      flushList();
+      elements.push(<div key={`spacer-${idx}`} className="h-1" />);
+      return;
+    }
+
+    if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+      const itemText = trimmed.slice(2).trim();
+      if (!currentList) currentList = { type: 'ul', items: [] };
+      currentList.items.push(itemText);
+    } else if (/^\d+\.\s/.test(trimmed)) {
+      const itemText = trimmed.replace(/^\d+\.\s/, '').trim();
+      if (!currentList) currentList = { type: 'ol', items: [] };
+      currentList.items.push(itemText);
+    } else {
+      flushList();
+      elements.push(
+        <p key={`p-${idx}`} className="leading-relaxed">
+          {renderFormattedLine(line)}
+        </p>
+      );
+    }
+  });
+
+  flushList();
+
+  return <div className="space-y-1.5">{elements}</div>;
+}
+
 export default function PortfolioChatbot() {
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([
-    { 
-      id: 'welcome', 
-      role: 'assistant', 
-      content: "Hi there! I'm Muneeb's AI assistant. I can walk you through his full-stack work, AI agents, technical stack, or project timelines. What are you curious about?" 
+  const [messages, setMessages] = useState<Message[]>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = sessionStorage.getItem(CHAT_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed;
+          }
+        }
+      } catch {
+        // Fallback
+      }
     }
-  ]);
+    return [
+      { 
+        id: 'welcome', 
+        role: 'assistant', 
+        content: "Hi there! I'm Muneeb's AI assistant. I can walk you through his full-stack work, AI agents, technical stack, or project timelines. What are you curious about?" 
+      }
+    ];
+  });
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const counterRef = useRef(0);
+
+  // Save conversation state to session storage
+  useEffect(() => {
+    if (typeof window !== 'undefined' && messages.length > 1) {
+      try {
+        sessionStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(messages));
+      } catch {
+        // Fallback
+      }
+    }
+  }, [messages]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -122,16 +262,23 @@ export default function PortfolioChatbot() {
         content: "Hi there! I'm Muneeb's AI assistant. I can walk you through his full-stack work, AI agents, technical stack, or project timelines. What are you curious about?"
       }
     ]);
+    if (typeof window !== 'undefined') {
+      try {
+        sessionStorage.removeItem(CHAT_STORAGE_KEY);
+      } catch {
+        // Fallback
+      }
+    }
     setError(null);
   };
 
   return (
     <>
-      {/* Floating Toggle Button (Visible on ALL devices: PC, Tablet & Mobile) */}
+      {/* Floating Toggle Button (Visible on ALL devices: PC, Tablet & Mobile, positioned above mobile dock) */}
       <button
         id="portfolio-chatbot-toggle-btn"
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-5 right-5 z-50 flex items-center gap-2 p-3 sm:p-3.5 rounded-full shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer"
+        className="fixed bottom-[74px] sm:bottom-6 right-4 sm:right-6 z-50 flex items-center gap-2 p-2.5 sm:p-3.5 rounded-full shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer"
         style={{
           background: 'linear-gradient(135deg, #ffd98c, #d9a03c)',
           boxShadow: '0 8px 30px rgba(255, 217, 140, 0.4)',
@@ -141,14 +288,14 @@ export default function PortfolioChatbot() {
         aria-label={isOpen ? 'Close AI Chat' : 'Open AI Chat Assistant'}
       >
         {isOpen ? (
-          <X className="w-5 h-5 text-stone-900" />
+          <X className="w-4 h-4 sm:w-5 sm:h-5 text-stone-900" />
         ) : (
           <>
             <div className="relative flex items-center justify-center">
-              <Bot className="w-5 h-5 text-stone-950" />
+              <Bot className="w-4 h-4 sm:w-5 sm:h-5 text-stone-950" />
               <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-500 rounded-full ring-2 ring-[#08090c] animate-pulse" />
             </div>
-            <span className="text-xs font-mono font-bold tracking-wider uppercase text-stone-950 pr-1">
+            <span className="text-[11px] sm:text-xs font-mono font-bold tracking-wider uppercase text-stone-950 pr-1">
               Ask AI
             </span>
           </>
@@ -159,7 +306,7 @@ export default function PortfolioChatbot() {
       {isOpen && (
         <div
           id="portfolio-chatbot-modal"
-          className="fixed bottom-20 right-3 sm:right-6 z-50 w-[calc(100vw-24px)] sm:w-[390px] max-w-md h-[540px] max-h-[82vh] flex flex-col rounded-3xl overflow-hidden border border-white/15 bg-gradient-to-b from-[#161922] via-[#0f1118] to-[#0a0c10] shadow-[0_25px_80px_rgba(0,0,0,0.6)] backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-5 duration-200"
+          className="fixed bottom-[76px] sm:bottom-20 right-3 sm:right-6 z-50 w-[calc(100vw-24px)] sm:w-[390px] max-w-md h-[520px] max-h-[76vh] flex flex-col rounded-3xl overflow-hidden border border-white/15 bg-gradient-to-b from-[#161922] via-[#0f1118] to-[#0a0c10] shadow-[0_25px_80px_rgba(0,0,0,0.6)] backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-5 duration-200"
         >
           {/* Header */}
           <div className="px-4 py-3.5 flex items-center justify-between border-b border-white/10 bg-white/[0.03]">
@@ -222,13 +369,17 @@ export default function PortfolioChatbot() {
                 )}
 
                 <div
-                  className={`max-w-[82%] px-3.5 py-2.5 rounded-2xl leading-relaxed whitespace-pre-wrap ${
+                  className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl leading-relaxed ${
                     m.role === 'user'
-                      ? 'bg-gradient-to-r from-[#ffd98c] to-[#f3cb7c] !text-[#080706] font-semibold rounded-tr-sm shadow-md'
+                      ? 'bg-gradient-to-r from-[#ffd98c] to-[#f3cb7c] !text-[#080706] font-semibold rounded-tr-sm shadow-md whitespace-pre-wrap'
                       : 'bg-white/[0.06] border border-white/10 text-stone-200 rounded-tl-sm'
                   }`}
                 >
-                  {m.content}
+                  {m.role === 'assistant' ? (
+                    <FormattedAssistantMessage content={m.content} />
+                  ) : (
+                    m.content
+                  )}
                 </div>
 
                 {m.role === 'user' && (

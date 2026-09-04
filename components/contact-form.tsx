@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import confetti from 'canvas-confetti'
-import { Send, Check, Copy, Sparkles, AlertCircle } from 'lucide-react'
+import { Send, Check, Copy, Sparkles, AlertCircle, Mail } from 'lucide-react'
 import { sounds } from '@/lib/sound'
 
 const PROJECT_TYPES = [
@@ -21,7 +21,16 @@ const BUDGET_RANGES = [
   'Flexible / Retainer',
 ]
 
-export function ContactForm() {
+export function ContactForm({
+  contactEmail,
+  contactTitle,
+  contactSubtitle,
+}: {
+  contactEmail?: string | null
+  contactTitle?: string | null
+  contactSubtitle?: string | null
+} = {}) {
+  const targetEmail = contactEmail?.trim() || 'muneeburehman1st@gmail.com'
   const [submitting, setSubmitting] = useState(false)
   const [copiedEmail, setCopiedEmail] = useState(false)
   const [status, setStatus] = useState<{ tone: 'success' | 'error'; message: string } | null>(null)
@@ -31,11 +40,12 @@ export function ContactForm() {
     project_type: 'Full-Stack Web App',
     budget_range: '$1,000 - $2,500',
     message: '',
+    company_hp: '',
   })
 
   const copyEmail = () => {
     sounds.playClick()
-    navigator.clipboard.writeText('muneeburehman1st@gmail.com')
+    navigator.clipboard.writeText(targetEmail)
     setCopiedEmail(true)
     sounds.playSuccess()
     setTimeout(() => setCopiedEmail(false), 2000)
@@ -61,7 +71,7 @@ export function ContactForm() {
           tone: 'error',
           message: payload?.error
             ? `Message could not be saved: ${payload.error}`
-            : 'Something went wrong. Please reach out directly to muneeburehman1st@gmail.com',
+            : `Unable to submit via form right now. You can email directly to ${targetEmail}`,
         })
       } else {
         sounds.playSuccess()
@@ -87,12 +97,13 @@ export function ContactForm() {
           project_type: 'Full-Stack Web App',
           budget_range: '$1,000 - $2,500',
           message: '',
+          company_hp: '',
         })
       }
     } catch {
       setStatus({
         tone: 'error',
-        message: 'Network issue. Please send an email directly to muneeburehman1st@gmail.com.',
+        message: `Network issue. Please send an email directly to ${targetEmail}.`,
       })
     } finally {
       setSubmitting(false)
@@ -114,8 +125,11 @@ export function ContactForm() {
             Direct Inquiry Channel
           </span>
           <h3 className="font-display text-2xl font-bold text-white tracking-tight mt-1">
-            Let&apos;s build something exceptional.
+            {contactTitle || "Let's build something exceptional."}
           </h3>
+          {contactSubtitle && (
+            <p className="text-xs text-stone-400 mt-1">{contactSubtitle}</p>
+          )}
         </div>
 
         <button
@@ -129,6 +143,18 @@ export function ContactForm() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Anti-spam honeypot (hidden from real users) */}
+        <input
+          type="text"
+          name="company_hp"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          value={form.company_hp}
+          onChange={(e) => setForm((f) => ({ ...f, company_hp: e.target.value }))}
+          className="opacity-0 absolute -left-[9999px] -top-[9999px] h-0 w-0 pointer-events-none"
+        />
+
         {/* Row 1: Name & Email */}
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -261,18 +287,31 @@ export function ContactForm() {
         {/* Status Toast */}
         {status && (
           <div
-            className={`flex items-start gap-2.5 rounded-xl border p-4 text-xs ${
+            className={`flex flex-col gap-2 rounded-xl border p-4 text-xs ${
               status.tone === 'success'
                 ? 'border-emerald-500/40 bg-emerald-950/40 text-emerald-300'
                 : 'border-red-500/40 bg-red-950/40 text-red-300'
             }`}
           >
-            {status.tone === 'success' ? (
-              <Check className="h-4 w-4 text-emerald-400 mt-0.5 flex-shrink-0" />
-            ) : (
-              <AlertCircle className="h-4 w-4 text-red-400 mt-0.5 flex-shrink-0" />
+            <div className="flex items-start gap-2.5">
+              {status.tone === 'success' ? (
+                <Check className="h-4 w-4 text-emerald-400 mt-0.5 flex-shrink-0" />
+              ) : (
+                <AlertCircle className="h-4 w-4 text-red-400 mt-0.5 flex-shrink-0" />
+              )}
+              <p className="leading-relaxed">{status.message}</p>
+            </div>
+            {status.tone === 'error' && (
+              <div className="pt-2 border-t border-red-500/20">
+                <a
+                  href={`mailto:${targetEmail}?subject=${encodeURIComponent(`Project Inquiry: ${form.project_type}`)}&body=${encodeURIComponent(`Hi Muneeb,\n\nName: ${form.name || '[My Name]'}\nProject Type: ${form.project_type}\nBudget: ${form.budget_range}\n\nMessage:\n${form.message}`)}`}
+                  className="inline-flex items-center gap-2 rounded-lg bg-red-500/20 px-3 py-1.5 text-xs font-mono font-bold text-red-200 hover:bg-red-500/30 hover:text-white transition-colors"
+                >
+                  <Mail className="h-3.5 w-3.5" />
+                  Open in Email Client to Send Directly &rarr;
+                </a>
+              </div>
             )}
-            <p className="leading-relaxed">{status.message}</p>
           </div>
         )}
       </form>
