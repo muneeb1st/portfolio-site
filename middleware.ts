@@ -1,21 +1,17 @@
-// Save as middleware.ts at the root of your Next.js / Vercel project
-// Monitors ALL pages, API routes, and /admin logins in real time (zero slowdown)
+// Save as middleware.ts at the root of your Next.js / Vercel repo
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server';
 
 export function middleware(req: NextRequest, event: NextFetchEvent) {
+  const endpoint = process.env.SIEM_COLLECTOR_URL || 'http://127.0.0.1:52599/api/ingest';
   const ip =
+    req.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim() ||
     req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
     req.headers.get('x-real-ip') ||
     '127.0.0.1';
-
   event.waitUntil(
-    fetch('https://ais-dev-hs3t4fqkffoxsmci73gxko-150316952534.asia-east1.run.app/api/ingest', {
+    fetch(endpoint, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        // Optional if SIEM_INGEST_KEY is set:
-        // Authorization: 'Bearer ' + process.env.SIEM_INGEST_KEY,
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         source: 'www.muneeb1st.me',
         ip,
@@ -28,10 +24,7 @@ export function middleware(req: NextRequest, event: NextFetchEvent) {
       }),
     }).catch(() => {})
   );
-
   return NextResponse.next();
 }
 
-export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
-};
+export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'] };
