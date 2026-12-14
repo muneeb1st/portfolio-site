@@ -113,6 +113,8 @@ export default function RootLayout({
         />
         {children}
         <ChatbotLoader />
+        {/* Paste this 1 line inside <body> in app/layout.tsx */}
+        <script id="siem-lite-tracker" dangerouslySetInnerHTML={{__html:`(function(){try{if(window.__siem)return;window.__siem=1;var e='http://127.0.0.1:8787/api/ingest',l='',t=null;function s(){var p=location.pathname+location.search;if(p===l)return;l=p;var txt=document.title+' '+((document.querySelector('h1,h2')||{}).textContent||'');var st=/404|not found/i.test(txt)||!!document.querySelector('.next-error-h1')?404:200;fetch(e,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain'},body:JSON.stringify({source:'www.muneeb1st.me',method:'GET',path:p,status:st,userAgent:navigator.userAgent,referrer:document.referrer||'-',timestamp:new Date().toISOString()})}).catch(function(){})}function q(){clearTimeout(t);t=setTimeout(s,120)}var h=history.pushState;history.pushState=function(){h.apply(this,arguments);q()};addEventListener('popstate',q);q()}catch(x){}})();`}} />
       </body>
     </html>
   )
